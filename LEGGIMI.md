@@ -78,3 +78,6 @@ In `js/config.js` modifica `center` con le coordinate della tua zona (le trovi s
 ## Novità v28
 - Nella scheda del campo c'è la sezione **Feedback**, divisa in due blocchi: «Cosa va bene» (blu) e «Da migliorare» (rosso). Un aspetto compare in un solo blocco, in base ai pareri prevalenti; se sono pari, resta fuori e viene indicato come «pareri divisi». Ogni utente dà un solo parere per aspetto. I dati sono simulati e salvati nel telefono (`checkcamp:feedback`).
 - Le **Segnalazioni** restano separate: riguardano guasti e cambiamenti di oggi, i feedback il campo in generale.
+
+## Novità v29
+- Icone sostituite con il logo rifatto (180, 192, 512 e 48 px), usate come esportate: ritagliati solo i bordi in eccesso, nessun ridimensionamento. L'icona 512 vale anche come maskable, perché il simbolo sta dentro il cerchio di sicurezza.
