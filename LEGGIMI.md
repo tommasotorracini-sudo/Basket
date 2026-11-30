@@ -23,6 +23,7 @@ Il nome dell'app («Check Camp») si cambia in `js/config.js` e in `manifest.web
 | Foto profilo (scelta dalla galleria, ritagliata quadrata) | salvata solo sul telefono |
 | Amici: aggiunti scambiandosi il nickname, richieste da accettare | salvati solo sul telefono; le risposte degli altri sono **simulate** |
 | Chat con gli amici | permanente, nasce quando l'amicizia è accettata; con il tasto di condivisione sulla partita la si manda in chat a un amico |
+| Stato visibile agli amici | nel profilo si può nascondere a tutti (paragrafo 6.8); di base è visibile. Gli altri utenti sono simulati, quindi il prototipo mostra solo l'impostazione |
 | Sezione Chat | la vecchia «Community»: con «+ Crea chat» si cerca un amico per nickname (come nel profilo), si vedono le richieste e, quando l'amicizia è accettata, si apre la chat da lì |
 | Stato degli amici («al campo», «iscritto a una partita») | **simulato**; non esiste online/offline |
 | Allenamento: Tiro, Palleggio, Dribbling, Stoppatore, senza esercizi; riusciti su tentati, media | salvato solo sul telefono, visibile solo a te; i numeri li inserisce l'utente, a sua discrezione. Per ogni voce sceglie Allenamento o Partita, e la media è separata: una statistica in allenamento e una in partita. Categorie e parole si cambiano in `js/config.js` |
@@ -38,12 +39,12 @@ Nella tesi va scritto così: il prototipo usa dati reali per i campi e dati simu
 
 ```
 index.html            struttura delle schermate
-css/style.css         stile del prototipo: rosso #E40521 e blu #2B2F79 del marchio con le loro tonalità, carattere DM Sans (variabili :root in cima al file)
+css/style.css         stile del prototipo: rosso #BE1615 e blu #282C6D del marchio (valori del 25 novembre 2026) con le loro tonalità, carattere DM Sans (variabili :root in cima al file)
 js/config.js          zona iniziale della mappa, nome, durata delle segnalazioni
 js/app.js             logica dell'app
 manifest.webmanifest  nome, icone e colori dell'app installata
 sw.js                 service worker (fa aprire l'app anche con rete debole)
-icons/                icone esportate dall'autore da Illustrator, solo simbolo senza scritta (20 novembre 2026), usate senza ridimensionarle
+icons/                icone esportate dall'autore da Illustrator con i colori definitivi (25 novembre 2026), usate senza ridimensionarle; una sola favicon da 48 px, che il browser riduce da solo
 ```
 
 ## Pubblicarla gratis su GitHub Pages
@@ -73,3 +74,7 @@ In `js/config.js` modifica `center` con le coordinate della tua zona (le trovi s
 1. Definire il design in Figma (wireframe → interfaccia).
 2. Colori, caratteri e icone del marchio sono applicati. Caratteri: DM Sans (Google Fonts, licenza SIL Open Font License) per i testi; Jersey 93 di Damien Gosset (sweeep.fr, scaricato da DaFont, gratuito per uso personale) per i titoli, in `fonts/`. Jersey 93 è usato solo in questo prototipo di tesi, non commerciale: per un uso commerciale servirebbe la licenza dell'autore.
 3. Usare il link o un QR code per il test con 5-8 persone.
+
+## Novità v28
+- Nella scheda del campo c'è la sezione **Feedback**, divisa in due blocchi: «Cosa va bene» (blu) e «Da migliorare» (rosso). Un aspetto compare in un solo blocco, in base ai pareri prevalenti; se sono pari, resta fuori e viene indicato come «pareri divisi». Ogni utente dà un solo parere per aspetto. I dati sono simulati e salvati nel telefono (`checkcamp:feedback`).
+- Le **Segnalazioni** restano separate: riguardano guasti e cambiamenti di oggi, i feedback il campo in generale.

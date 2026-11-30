@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Check Camp</title>
   <meta name="description" content="Prototipo di tesi: trova un campo da basket, guarda dove si sta giocando e unisciti a una partita.">
-  <meta name="theme-color" content="#e40521">
+  <meta name="theme-color" content="#be1615">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,7 +83,10 @@
         </form>
         <p class="muted small">Prova con un nickname della demo, per esempio «Ale», «Giuly» o «Teo».</p>
       </div>
-      <div class="card"><h2>Amici</h2><div id="friendsList"></div></div>
+      <div class="card"><h2>Amici</h2><div id="friendsList"></div>
+        <label class="check"><input type="checkbox" id="showStatus"> Mostra agli amici quando sono al campo o in una partita</label>
+        <p class="muted small" id="showStatusHint"></p>
+      </div>
       <div class="card"><h2>Campi preferiti</h2><div id="favList"></div>
         <label class="check"><input type="checkbox" id="notifyFavs"> Avvisami quando parte una partita in un mio campo preferito</label>
       </div>

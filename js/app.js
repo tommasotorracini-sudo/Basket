@@ -15,20 +15,21 @@
     set(k, v) { try { localStorage.setItem('checkcamp:' + k, JSON.stringify(v)); } catch (e) { /* niente */ } },
     clear() { try { Object.keys(localStorage).filter(k => k.startsWith('checkcamp:')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* niente */ } }
   };
-  const AVATAR_COLORS = ['#aeb0cc', '#dfe0eb', '#f07685', '#fbd7db'];   // tonalità chiare del blu e del rosso, tutte con testo scuro leggibile
+  const AVATAR_COLORS = ['#adafc8', '#dfdfe9', '#db7f7e', '#f5dcdc'];   // tonalità chiare del blu e del rosso, tutte con testo scuro leggibile
   const state = {
     courts: [], byId: {},
     profile: store.get('profile', null) || { nickname: '', color: 0, userId: 'USER' + (100 + Math.floor(Math.random() * 900)) },
     games: store.get('games', []),
     favs: store.get('favs', {}),
     reports: store.get('reports', {}),
+    feedback: store.get('feedback', {}),               // pareri sul campo: {campoId: {aspetto: {up, down, my}}}
     friends: store.get('friends', []),                 // nickname degli amici (amicizia reciproca)
     requests: store.get('requests', null),            // richieste ricevute
     sent: store.get('sent', []),                       // richieste inviate
     chats: store.get('chats', {}),                     // chat permanenti con gli amici
     history: store.get('history', []),
     train: store.get('train', {}),
-    prefs: store.get('prefs', { notifyFavs: true }),
+    prefs: Object.assign({ notifyFavs: true, showStatus: true }, store.get('prefs', {})),
     notified: store.get('notified', []),
     favSeeded: store.get('favSeeded', []),
     me: null,
@@ -265,6 +266,43 @@
     save('reports'); renderSheet();
   }
 
+
+  /* ---------- feedback sul campo: cosa va bene e cosa va migliorato (simulati) ---------- */
+  const ASPECTS = [['floor', 'Pavimentazione'], ['hoops', 'Canestri e retine'], ['light', 'Illuminazione'], ['space', 'Spazio di gioco'], ['clean', 'Pulizia'], ['shade', 'Ombra e riparo'], ['water', 'Fontanella'], ['vibe', 'Ambiente e persone']];
+  function feedbackFor(c) {
+    if (!state.feedback[c.id]) {
+      const f = {};
+      ASPECTS.forEach(([k], i) => {
+        const h = Math.abs(hash(c.id + 'fb' + k));
+        if (h % 3 === 0) return;                         // su alcuni aspetti non c'è ancora nessun parere
+        const tot = 2 + (h >>> 3) % 7, up = Math.round(tot * [0.15, 0.5, 0.85][(h >>> 6) % 3]);
+        f[k] = { up, down: tot - up, my: null };
+      });
+      state.feedback[c.id] = f;
+    }
+    return state.feedback[c.id];
+  }
+  function voteFeedback(c, k, v) {
+    const f = feedbackFor(c); if (!f[k]) f[k] = { up: 0, down: 0, my: null };
+    const a = f[k];
+    if (a.my === v) { a[v]--; a.my = null; } else { if (a.my) a[a.my]--; a[v]++; a.my = v; }   // un solo parere per aspetto: o bene o da migliorare
+    save('feedback'); renderSheet();
+  }
+  function feedbackHtml(c) {
+    const f = feedbackFor(c), name = Object.fromEntries(ASPECTS);
+    const good = [], bad = [], split = [];
+    ASPECTS.forEach(([k]) => { const a = f[k]; if (!a || a.up + a.down === 0) return; (a.up > a.down ? good : a.down > a.up ? bad : split).push(k); });
+    const line = (k, side) => `<li><span>${name[k]}</span><b>${f[k][side]} ${f[k][side] === 1 ? 'persona' : 'persone'}</b></li>`;
+    const block = (cls, title, keys, side, empty) => `<div class="fb fb--${cls}"><p class="fb__title">${title}</p>${keys.length ? `<ul>${keys.map(k => line(k, side)).join('')}</ul>` : `<p class="muted small" style="margin:0">${empty}</p>`}</div>`;
+    return `
+      ${block('up', 'Cosa va bene', good, 'up', 'Ancora nessun punto di forza indicato.')}
+      ${block('down', 'Da migliorare', bad, 'down', 'Ancora niente da migliorare.')}
+      ${split.length ? `<p class="muted small" style="margin:0">Pareri divisi a metà: ${split.map(k => name[k].toLowerCase()).join(', ')}.</p>` : ''}
+      <p class="sec-title">IL TUO PARERE</p>
+      <div class="fb-vote">${ASPECTS.map(([k, n]) => `<div class="fb-vote__row"><span>${n}</span><div class="seg-mini"><button type="button" data-fb="${k}" data-v="up" aria-pressed="${!!(f[k] && f[k].my === 'up')}" aria-label="${n}: va bene">Bene</button><button type="button" data-fb="${k}" data-v="down" aria-pressed="${!!(f[k] && f[k].my === 'down')}" aria-label="${n}: da migliorare">Da migliorare</button></div></div>`).join('')}</div>
+      <p class="muted small" style="margin:0">Per ogni aspetto puoi dare un solo parere. Riguarda il campo in generale: per un guasto di oggi usa «Segnalazioni».</p>`;
+  }
+
   /* ---------- amici (si trovano con il nickname) ---------- */
   function friendStatus(n) {
     const g = state.games.find(x => visible(x) && x.players.includes(n));
@@ -318,7 +356,7 @@
     const cv = $('#shareCanvas'), g = cv.getContext('2d'), W = 1080, H = 1920;
     const F = (w, s) => `${w} ${s}px "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     const T = s => `${s}px "Jersey 93", "DM Sans", system-ui, sans-serif`;   // titoli
-    g.fillStyle = '#e40521'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#be1615'; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 8;
     g.beginPath(); g.arc(W / 2, H + 140, 620, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.arc(W / 2, H + 140, 260, 0, Math.PI * 2); g.stroke();
@@ -338,7 +376,7 @@
       const last = list.slice(-6), max = Math.max(10, ...last.map(x => x.att)), bw = 120;
       last.forEach((x, i) => {
         const bx = 90 + i * (bw + 30), hA = 500 * x.att / max, hM = 500 * x.made / max, y0 = 1550;
-        g.fillStyle = '#f6a8b1'; g.fillRect(bx, y0 - hA, bw, hA);
+        g.fillStyle = '#e8adad'; g.fillRect(bx, y0 - hA, bw, hA);
         g.fillStyle = '#161616'; g.fillRect(bx, y0 - hM, bw, hM);
       });
     }
@@ -404,7 +442,7 @@
       state.me = [pos.coords.latitude, pos.coords.longitude]; $('#mapStatus').textContent = '';
       if (!map) return;
       if (meMarker) meMarker.remove();
-      meMarker = L.circleMarker(state.me, { radius: 8, color: '#fff', weight: 3, fillColor: '#2b2f79', fillOpacity: 1 }).addTo(map);
+      meMarker = L.circleMarker(state.me, { radius: 8, color: '#fff', weight: 3, fillColor: '#282c6d', fillOpacity: 1 }).addTo(map);
       map.setView(state.me, 15); loadCourts();
     }, () => { $('#mapStatus').textContent = ''; toast('Posizione non concessa: puoi muovere la mappa a mano'); }, { enableHighAccuracy: true, timeout: 10000 });
   }
@@ -481,6 +519,8 @@
       <dl class="info">${row('Pavimentazione', c.surface)}${row('Illuminazione', c.lit == null ? null : typeof c.lit === 'string' ? c.lit : c.lit ? 'sì' : 'no')}${row('Canestri', c.hoops)}${row('Accesso', c.access)}</dl>
       <p class="sec-title">FOTO</p>
       <div class="photos"><div>Foto 1<br>(degli utenti)</div><div>Foto 2</div><div>Foto 3</div></div>
+      <p class="sec-title">FEEDBACK</p>
+      ${feedbackHtml(c)}
       <p class="sec-title">SEGNALAZIONI</p>
       ${reps.length ? `<div class="reports">${reps.map(r => `
         <div class="report ${r.no >= r.yes ? 'is-doubt' : ''}">
@@ -493,7 +533,7 @@
         <input type="text" name="note" maxlength="80" placeholder="Dettagli (facoltativo)" aria-label="Dettagli">
         <button type="submit" class="btn btn--primary">Segnala un cambiamento</button>
       </form>
-      <p class="muted small">${c.example && c.example.length === 4 ? 'Info del campo: valori di esempio del prototipo.' : c.example && c.example.length ? 'Info del campo: OpenStreetMap, completate con valori di esempio.' : 'Info del campo: OpenStreetMap.'} Foto e segnalazioni nel prototipo sono simulate.</p>
+      <p class="muted small">${c.example && c.example.length === 4 ? 'Info del campo: valori di esempio del prototipo.' : c.example && c.example.length ? 'Info del campo: OpenStreetMap, completate con valori di esempio.' : 'Info del campo: OpenStreetMap.'} Foto, feedback e segnalazioni nel prototipo sono simulati.</p>
       <div class="btn-row">${c.osmType ? `<a class="btn" href="https://www.openstreetmap.org/edit?${c.osmType}=${c.osmId}" target="_blank" rel="noopener">Correggi su OSM</a>` : ''}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}" target="_blank" rel="noopener">Indicazioni</a></div>`;
   }
 
@@ -620,6 +660,10 @@
     const favs = Object.values(state.favs);
     $('#favList').innerHTML = favs.length ? favs.map(f => `<div class="row-item"><span>★ ${esc(f.name)}</span><button type="button" class="btn" data-court="${esc(f.id)}">Apri</button></div>`).join('') : '<p class="muted small" style="margin:0">Nessun campo preferito: apri un campo sulla mappa e tocca la stella.</p>';
     $('#notifyFavs').checked = !!state.prefs.notifyFavs;
+    $('#showStatus').checked = state.prefs.showStatus !== false;
+    $('#showStatusHint').textContent = state.prefs.showStatus !== false
+      ? 'Gli amici vedono se sei al campo o iscritto a una partita, e in quale campo.'
+      : 'Nessuno vede se sei al campo. Il tuo nickname resta visibile solo nelle partite a cui rispondi «Ci sono».';
     $('#history').innerHTML = state.history.length ? state.history.slice(0, 20).map(h => { const g = state.games.find(x => x.id === h.gameId);
       return `<div class="row-item"><span><strong>${fmtLabel(h.format)}</strong> · ${esc(h.courtName)}<br><span class="small muted">${new Date(h.start).toLocaleDateString('it-IT')} ${hhmm(h.start)}${g ? ' · ' + gameStatus(g).label : ''}</span></span>${g && ['ok', 'live'].includes(gameStatus(g).key) ? `<button type="button" class="btn" data-sharegame="${esc(g.id)}">Condividi</button>` : ''}</div>`; }).join('')
       : '<p class="muted small" style="margin:0">Ancora nessuna partita.</p>';
@@ -663,6 +707,7 @@
       if ((el = q('[data-join]'))) { joinGame(el.dataset.join); return; }
       if ((el = q('[data-cancel]'))) { cancelGame(el.dataset.cancel); return; }
       if ((el = q('[data-opengame]'))) { openSheet('game', el.dataset.opengame); return; }
+      if ((el = q('[data-fb]'))) { voteFeedback(state.byId[state.sheet.id], el.dataset.fb, el.dataset.v); return; }
       if ((el = q('[data-rep]'))) { voteReport(state.byId[state.sheet.id], el.dataset.rep, el.dataset.v); return; }
       if ((el = q('[data-fmt]'))) { $$('[data-fmt]').forEach(b => b.setAttribute('aria-pressed', b === el)); return; }
       if ((el = q('[data-chatto]'))) {
@@ -764,6 +809,10 @@
     });
     $('#removePhoto').addEventListener('click', () => { delete state.profile.photo; save('profile'); renderProfile(); });
     $('#addFriendForm').addEventListener('submit', e => { e.preventDefault(); addFriendByNick($('#friendNick').value); $('#friendNick').value = ''; });
+    $('#showStatus').addEventListener('change', e => {   // stato visibile agli amici (paragrafo 6.8): si può nascondere a tutti
+      state.prefs.showStatus = e.target.checked; save('prefs');
+      toast(e.target.checked ? 'Gli amici vedono di nuovo quando sei al campo' : 'Ora nessuno vede se sei al campo'); refresh();
+    });
     $('#notifyFavs').addEventListener('change', e => {
       state.prefs.notifyFavs = e.target.checked; save('prefs');
       if (e.target.checked) { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (err) { /* niente */ } toast('Avvisi attivi per i campi preferiti'); setTimeout(favWatch, 3000); }

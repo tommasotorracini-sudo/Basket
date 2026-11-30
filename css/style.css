@@ -1,13 +1,14 @@
 /* Check Camp — stile del prototipo.
-   Colori del marchio (logo_app_definizione): rosso C0 M100 Y90 K0, RGB 228/5/33 (#E40521);
-   blu C100 M94 Y15 K3, RGB 43/47/121 (#2B2F79). Le tonalità sono mescolate con il nero o con il bianco.
+   Colori del marchio (logo definitivo, valori dell'autore in Illustrator, 25 novembre 2026):
+   rosso C5 M95 Y95 K0, RGB 190/22/21 (#BE1615); blu C90 M90 Y0 K30, RGB 40/44/109 (#282C6D).
+   Le tonalità derivate sono mescolate con il nero o con il bianco.
    Caratteri: DM Sans per i testi (Google Fonts); Jersey 93 per i titoli (Damien Gosset, sweeep.fr,
    gratuito per uso personale: solo prototipo di tesi, non per uso commerciale).
    Contrasto (WCAG 2.1, testo normale almeno 4,5:1):
-   - sul rosso il testo è bianco (4,8:1); il nero non basta (3,7:1);
-   - sul rosso scuro il testo è bianco (7,2:1);
-   - sui rosa il testo è scuro (da 6,6:1 a 13,7:1);
-   - sul blu il testo è bianco (11,8:1); sui blu chiari è scuro (8,5:1 e oltre).
+   - sul rosso il testo è bianco (6,3:1); il nero non basta (2,9:1);
+   - sul rosso scuro il testo è bianco (9,0:1);
+   - sui rosa il testo è scuro (da 6,3:1 a 13,9:1);
+   - sul blu il testo è bianco (12,6:1); sui blu chiari è scuro (8,4:1 e oltre).
    Regola d'uso: il rosso indica i campi e le partite, il blu indica te e i tuoi amici. */
 :root {
   --bg: #f6f3ef;
@@ -15,15 +16,15 @@
   --ink: #161616;
   --ink-2: #5a5a5a;
   --line: #ddd6cd;
-  --red: #e40521;           /* rosso del marchio: campi, ricerca, profilo, pulsante principale, intestazione del campo */
-  --red-dark: #b2041a;      /* stati attivi (formato scelto) */
-  --red-mid: #f07685;       /* avatar senza foto */
-  --red-light: #f6a8b1;     /* tentativi nel grafico */
-  --red-soft: #fbd7db;      /* fondi chiari: partite, contatore, barra in basso */
-  --blue: #2b2f79;          /* blu del marchio: «Ci sono» premuto, i tuoi messaggi, gli amici, la tua posizione, canestri fatti */
-  --blue-dark: #20235b;
-  --blue-light: #aeb0cc;    /* avatar delle persone */
-  --blue-soft: #dfe0eb;
+  --red: #be1615;           /* rosso del marchio: campi, ricerca, profilo, pulsante principale, intestazione del campo */
+  --red-dark: #941110;      /* stati attivi (formato scelto) */
+  --red-mid: #db7f7e;       /* avatar senza foto */
+  --red-light: #e8adad;     /* tentativi nel grafico */
+  --red-soft: #f5dcdc;      /* fondi chiari: partite, contatore, barra in basso */
+  --blue: #282c6d;          /* blu del marchio: «Ci sono» premuto, i tuoi messaggi, gli amici, la tua posizione, canestri fatti */
+  --blue-dark: #1e2151;
+  --blue-light: #adafc8;    /* avatar delle persone */
+  --blue-soft: #dfdfe9;
   --fav: #f2b705;           /* preferiti (unico colore fuori dal rosso, per riconoscere la stella) */
   --ok: #2e7d32;
   --radius: 14px;
@@ -265,3 +266,20 @@ h2 { font-size: 1.35rem; }
 .chart-x .ctx { display: block; font-weight: 700; font-size: .65rem; }
 .chart-x .ctx--partita { color: var(--red-dark); }
 .chart-x .ctx--allen { color: var(--ink-2); font-weight: 500; }
+
+/* feedback sul campo: due blocchi separati, mai mescolati (blu = va bene, rosso = da migliorare) */
+.fb { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.fb--up { border-left: 6px solid var(--blue); }
+.fb--down { border-left: 6px solid var(--red); }
+.fb__title { margin: 0 0 6px; font-weight: 800; }
+.fb--up .fb__title { color: var(--blue); }
+.fb--down .fb__title { color: var(--red); }
+.fb ul { list-style: none; margin: 0; padding: 0; }
+.fb li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.fb li:first-child { border-top: 0; }
+.fb-vote { display: flex; flex-direction: column; gap: 6px; }
+.fb-vote__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.seg-mini { display: flex; gap: 6px; }
+.seg-mini button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; min-height: 44px; padding: 0 12px; font-weight: 700; cursor: pointer; }
+.seg-mini button[data-v="up"][aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.seg-mini button[data-v="down"][aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
