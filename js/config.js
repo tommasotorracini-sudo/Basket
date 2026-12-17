@@ -1,6 +1,6 @@
 // Impostazioni del prototipo: modifica qui zona e nome.
 window.CONFIG = {
-  appName: 'Check Camp',          // nome scelto dall'autore
+  appName: 'Check Camp',          // nome 
   center: [45.5416, 10.2118],     // centro iniziale della mappa (Brescia)
   zoom: 14,
   // Server Overpass che legge i dati di OpenStreetMap
