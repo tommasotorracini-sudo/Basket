@@ -1,5 +1,5 @@
 // Service worker: tiene in memoria l'interfaccia, così l'app si apre anche con rete debole.
-// Mappa e campi richiedono comunque la connessione.
+// Necessario internt
 const CACHE = 'checkcamp-v29';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/app.js', 'manifest.webmanifest',
