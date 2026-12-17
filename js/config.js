@@ -1,4 +1,4 @@
-// Impostazioni del prototipo: modifica qui zona e nome.
+// Impostazioni del prototipo: Check camp.
 window.CONFIG = {
   appName: 'Check Camp',          // nome 
   center: [45.5416, 10.2118],     // centro iniziale della mappa (Brescia)
@@ -7,10 +7,7 @@ window.CONFIG = {
   overpassUrl: 'https://overpass-api.de/api/interpreter',
   // Info di esempio: completano quelle che mancano in OpenStreetMap, per mostrare come funziona la sezione Info.
   // Le info vere di OpenStreetMap, quando ci sono, restano quelle.
-  exampleInfo: { surface: 'cemento', lit: 'parziale', hoops: 2, access: 'libero' },
-  // Campi inseriti a mano dall'autore, visitati di persona.
-  // lat e lon sono facoltativi: se mancano, l'app cerca l'indirizzo una volta sola (Nominatim, OpenStreetMap).
-  // Se in OpenStreetMap c'è già un campo a meno di 150 m, l'app usa quello invece di aggiungerne un altro.
+  exampleInfo: { surface: 'cemento', lit: 'parziale', hoops: 2, access: 'libero' }
   extraCourts: [
     { id: 'extra/balestrieri', name: 'Campo di via Balestrieri', address: 'Via Federico Balestrieri 6, 25124 Brescia' },
     { id: 'extra/rhino', name: 'Rhino skatepark', address: 'Rhino skatepark, 25124 Brescia', search: 'Rhino skatepark, Brescia' },
