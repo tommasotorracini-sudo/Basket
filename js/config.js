@@ -7,7 +7,7 @@ window.CONFIG = {
   overpassUrl: 'https://overpass-api.de/api/interpreter',
   // Info di esempio: completano quelle che mancano in OpenStreetMap, per mostrare come funziona la sezione Info.
   // Le info vere di OpenStreetMap, quando ci sono, restano quelle.
-  exampleInfo: { surface: 'cemento', lit: 'parziale', hoops: 2, access: 'libero' }
+  exampleInfo: { surface: 'cemento', lit: 'parziale', hoops: 2, access: 'libero' },
   extraCourts: [
     { id: 'extra/balestrieri', name: 'Campo di via Balestrieri', address: 'Via Federico Balestrieri 6, 25124 Brescia' },
     { id: 'extra/rhino', name: 'Rhino skatepark', address: 'Rhino skatepark, 25124 Brescia', search: 'Rhino skatepark, Brescia' },
