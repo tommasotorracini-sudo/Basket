@@ -1,6 +1,6 @@
 // Service worker: tiene in memoria l'interfaccia, così l'app si apre anche con rete debole.
-// Necessario internt
-const CACHE = 'checkcamp-v29';
+// Mappa e campi richiedono comunque la connessione.
+const CACHE = 'checkcamp-v30';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png', 'fonts/jersey-93.ttf',
