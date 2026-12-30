@@ -55,6 +55,33 @@
   /* ---------- dati OpenStreetMap ---------- */
   const SURFACE = { asphalt: 'asfalto', concrete: 'cemento', 'concrete:plates': 'lastre di cemento', paved: 'pavimentato', paving_stones: 'autobloccanti', acrylic: 'resina acrilica', tartan: 'tartan', rubber: 'gomma', artificial_turf: 'erba sintetica', wood: 'parquet', grass: 'erba', ground: 'terra', dirt: 'terra', compacted: 'terra battuta', unpaved: 'non pavimentato', sand: 'sabbia', gravel: 'ghiaia' };
   const ACCESS = { yes: 'libero', public: 'libero', permissive: 'consentito', customers: 'solo clienti', private: 'privato', no: 'non accessibile', destination: 'consentito' };
+  /* nomi dei campi (v30): il nome vero di OpenStreetMap; se manca, o è generico come «Campo da basket», «Campo di» + la via più vicina */
+  const GENERIC_NAME = /^(campo|campetto|playground)?\s*(da|di)?\s*(basket|pallacanestro|basketball|streetball)?\s*\d*$/i;
+  const STREET_TYPES = /^(Via|Viale|Vicolo|Piazza|Piazzale|Piazzetta|Largo|Corso|Strada|Stradella|Contrada|Borgo|Salita|Traversa|Vialetto|Galleria|Lungolago|Lungofiume|Rotonda|Località)\b/;
+  const streetLabel = n => n.replace(STREET_TYPES, m => m.toLowerCase());      // «Via Roma» → «via Roma», come si scrive dentro una frase
+  function segDist(lat, lon, a, b) {                                          // distanza in metri da un punto a un tratto di strada
+    const k = Math.PI / 180, cx = Math.cos(lat * k) * 6371000 * k, cy = 6371000 * k;
+    const px = lon * cx, py = lat * cy, ax = a.lon * cx, ay = a.lat * cy, bx = b.lon * cx, by = b.lat * cy;
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  function nameCourts(courts, streets) {
+    const used = {};
+    state.courts.forEach(c => { if (c.name) used[c.name] = (used[c.name] || 0) + 1; });
+    courts.slice().sort((a, b) => a.id < b.id ? -1 : 1).forEach(c => {
+      if (c.name) return;
+      let best = null, bd = Infinity;
+      streets.forEach(w => { const g = w.geometry || []; for (let i = 1; i < g.length; i++) { const d = segDist(c.lat, c.lon, g[i - 1], g[i]); if (d < bd) { bd = d; best = w.tags.name; } } });
+      const street = (bd <= 250 ? best : null) || c.street;                  // solo strade davvero vicine
+      if (!street) { c.name = 'Campo da basket'; return; }
+      if (!c.street) c.street = street;
+      let name = (C.streetPrefix || 'Campo di ') + streetLabel(street);
+      used[name] = (used[name] || 0) + 1;
+      if (used[name] > 1) name += ' (' + used[name] + ')';                     // due campi sulla stessa via
+      c.name = name;
+    });
+  }
   function toCourt(el) {
     const t = el.tags || {};
     const lat = el.lat != null ? el.lat : el.center && el.center.lat;
@@ -62,7 +89,7 @@
     if (lat == null || lon == null) return null;
     const id = el.type + '/' + el.id;
     return { id, osmType: el.type, osmId: el.id, lat, lon,
-      name: t.name || 'Campo da basket', street: t['addr:street'] || '', city: t['addr:city'] || '',
+      name: t.name && !GENERIC_NAME.test(t.name.trim()) ? t.name.trim() : null, street: t['addr:street'] || '', city: t['addr:city'] || '',
       surface: t.surface ? (SURFACE[t.surface] || t.surface) : null,
       lit: t.lit === 'yes' ? true : t.lit === 'no' ? false : null, hoops: t.hoops || null,
       access: t.access ? (ACCESS[t.access] || t.access) : null };
@@ -457,17 +484,27 @@
     if (map.getZoom() < 12) { $('#mapStatus').textContent = 'Avvicinati per cercare i campi'; return; }
     const b = map.getBounds();
     const bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(n => n.toFixed(4)).join(',');
-    const q = `[out:json][timeout:25];nwr["leisure"="pitch"]["sport"~"basketball"](${bbox});out center tags;`;
+    // i campi e, per quelli senza nome, le strade con un nome entro 200 m
+    const q = `[out:json][timeout:25];nwr["leisure"="pitch"]["sport"~"basketball"](${bbox})->.p;.p out center tags;way(around.p:200)["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|road)(_link)?$"]["name"];out tags geom;`;
     $('#mapStatus').textContent = 'Cerco i campi…';
     try {
       const res = await fetch(C.overpassUrl, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      const found = data.elements.map(toCourt).filter(Boolean).map(fillExample);
-      found.forEach(c => { if (!state.byId[c.id]) { state.byId[c.id] = c; state.courts.push(c); } });
+      const pitches = data.elements.filter(e => e.tags && e.tags.leisure === 'pitch');
+      const streets = data.elements.filter(e => e.tags && e.tags.highway && e.geometry);
+      const found = pitches.map(toCourt).filter(Boolean).filter(c => !state.byId[c.id]).map(fillExample);
+      nameCourts(found, streets);
+      found.forEach(c => { state.byId[c.id] = c; state.courts.push(c); });
+      let renamed = false;                                                     // preferiti e partite salvati con il nome vecchio
+      found.forEach(c => {
+        if (state.favs[c.id] && state.favs[c.id].name !== c.name) { state.favs[c.id].name = c.name; renamed = true; }
+        state.games.forEach(g => { if (g.courtId === c.id && g.courtName !== c.name) { g.courtName = c.name; renamed = true; } });
+      });
+      if (renamed) save('favs', 'games');
       mergeExtras();
-      seedGames(found);
-      $('#mapStatus').textContent = found.length ? found.length + (found.length === 1 ? ' campo trovato' : ' campi trovati') : 'Nessun campo in quest\'area';
+      seedGames(state.courts.filter(c => pitches.some(e => c.id === e.type + '/' + e.id)));
+      $('#mapStatus').textContent = pitches.length ? pitches.length + (pitches.length === 1 ? ' campo trovato' : ' campi trovati') : 'Nessun campo in quest\'area';
       setTimeout(() => { $('#mapStatus').textContent = ''; }, 2000);
       refresh();
     } catch (e) { $('#mapStatus').textContent = 'Non riesco a caricare i campi, riprova tra poco'; }
