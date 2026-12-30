@@ -105,7 +105,7 @@
       await new Promise(ok => setTimeout(ok, 1100));          // al massimo una richiesta al secondo
     }
     if (changed) store.set('geo', geo);
-    mergeExtras(); refresh();
+    mergeExtras(); ensureDemoGames(); refresh();
   }
   /* frequentazione abituale simulata: 0 = poco, 1 = media, 2 = molto (segnaposto più grande) */
   const popularity = c => hash(c.id + 'pop') % 3;
@@ -128,8 +128,9 @@
   function activityOk() { const h = new Date().getHours(); return h >= 8 && h < 22; }
 
   function seedGames(courts) {
+    pruneGames();                                                  // le partite vecchie non bloccano quelle nuove
     const now = Date.now(), today = new Date().toDateString();
-    const seeded = new Set(state.games.filter(g => g.simulated).map(g => g.courtId));
+    const seeded = new Set(state.games.filter(g => g.simulated && visible(g)).map(g => g.courtId));
     const anyVisible = courts.some(c => state.games.some(g => g.courtId === c.id && visible(g)));
     const pick = !anyVisible && courts.length ? courts.slice().sort((a, b) => popularity(b) - popularity(a))[0].id : null;
     courts.forEach(c => {
@@ -142,9 +143,57 @@
       const players = [...new Set(Array.from({ length: n + 3 }, (_, i) => NICKS[(h + i * 7) % NICKS.length]))].slice(0, n);
       state.games.push({ id: 'sim-' + c.id + '-' + start, courtId: c.id, courtName: c.name, format: fmt, need, creator: players[0],
         created: now, start, deadline: Math.min(start, now + (10 + (h >>> 4) % 30) * MIN), players, simulated: true,
-        chat: [{ who: players[0], text: 'Sono al campo', ts: now - 2 * MIN }] });
+        chat: [{ who: players[0], text: 'Sono al campo', ts: now - 2 * MIN }], nextJoin: now + 15000 + (h >>> 9) % 20000 });
     });
     pruneGames();
+    ensureDemoGames();
+  }
+
+  /* ---------- due partite di esempio sempre attive (v30) ----------
+     All'avvio ci sono sempre almeno due partite simulate sui campi più vicini al centro della mappa:
+     una 3 contro 3 che i bot riempiono fino a un posto dal completo, così l'ultimo «Ci sono» lo dai tu,
+     e una 2 contro 2 che i bot completano da soli, così si vede la partita confermata e poi in corso.
+     Quando una delle due sparisce (non confermata o finita), al giro successivo ne nasce un'altra. */
+  const DEMO_PLANS = [{ role: 'attende', fmt: '3c3', startIn: 35 }, { role: 'completa', fmt: '2c2', startIn: 20 }];
+  function ensureDemoGames() {
+    if (!state.courts.length) return;
+    const now = Date.now();
+    const live = state.games.filter(g => g.demo && visible(g));
+    const missing = DEMO_PLANS.filter(p => !live.some(g => g.demoRole === p.role));
+    if (!missing.length) return;
+    const ref = map ? [map.getCenter().lat, map.getCenter().lng] : C.center;
+    const busy = new Set(state.games.filter(visible).map(g => g.courtId));
+    const free = state.courts.filter(c => !busy.has(c.id)).sort((a, b) => distance(ref, [a.lat, a.lon]) - distance(ref, [b.lat, b.lon]));
+    missing.forEach(p => {
+      const c = free.shift(); if (!c) return;
+      const need = FORMATS[p.fmt];
+      const start = Math.ceil((now + p.startIn * MIN) / (5 * MIN)) * 5 * MIN;
+      const pool = NICKS.filter(n => n !== myName()).sort((a, b) => hash(a + c.id + now) - hash(b + c.id + now));
+      const players = pool.slice(0, 2);
+      state.games.push({ id: 'demo-' + p.role + '-' + c.id + '-' + now, courtId: c.id, courtName: c.name, format: p.fmt, need,
+        creator: players[0], created: now, start, deadline: start, players, simulated: true, demo: true, demoRole: p.role,
+        nextJoin: now + 8000, chat: [{ who: players[0], text: 'Sono al campo', ts: now - MIN }, { who: players[1], text: 'Ci sono', ts: now }] });
+    });
+    save('games'); refresh();
+  }
+  /* i bot rispondono «Ci sono» da soli, uno alla volta, a intervalli di 10-25 secondi */
+  const BOT_LINES = ['Ci sono', 'Arrivo', 'Porto il pallone', 'Tra dieci minuti sono lì', 'Ci sono anch\'io'];
+  function botTick() {
+    const now = Date.now(), me = myName(); let changed = false;
+    state.games.forEach(g => {
+      if (!g.simulated || gameStatus(g, now).key !== 'open') return;
+      const cap = g.demoRole === 'attende' && !g.players.includes(me) ? g.need - 1 : g.need;   // l'ultimo posto resta per te
+      if (g.players.length >= cap) return;
+      if (!g.nextJoin) { g.nextJoin = now + 10000 + hash(g.id) % 15000; changed = true; return; }
+      if (now < g.nextJoin) return;
+      const who = NICKS.filter(n => !g.players.includes(n) && n !== me).sort((a, b) => hash(a + g.id + g.players.length) - hash(b + g.id + g.players.length))[0];
+      if (!who) return;
+      g.players.push(who);
+      g.chat.push({ who, text: BOT_LINES[hash(who + g.id) % BOT_LINES.length], ts: now });
+      g.nextJoin = now + 10000 + hash(g.id + g.players.length) % 15000;
+      changed = true;
+    });
+    if (changed) { save('games'); refresh(); }
   }
   function pruneGames() {
     const now = Date.now();
@@ -829,7 +878,8 @@
   /* ---------- avvio ---------- */
   document.title = C.appName;
   bind(); refresh(); initMap();
-  setInterval(() => { pruneGames(); favWatch(); refresh(); }, MIN);
+  setInterval(() => { pruneGames(); favWatch(); ensureDemoGames(); refresh(); }, MIN);
+  setInterval(botTick, 4000);
   setTimeout(favWatch, 4000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
